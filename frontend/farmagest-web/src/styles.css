@@ -181,17 +181,21 @@ button, input, select, textarea {
 
 /* ==========================================================================
    CONFIGURACIÓN GLOBAL DE IMPRESIÓN (Vouchers, Tickets y Comprobantes Térmicos)
-   Alineado a especificaciones para impresora térmica de 58 mm (203 dpi):
-   - Papel: 58 mm ancho | Área imprimible: 48 mm ancho
-   - Margen izquierdo: 5 mm | Margen derecho: 5 mm (Inicio x=5mm, Final x=53mm)
-   - Centro: x = 29 mm
-   - Márgenes superior e inferior: 2 mm
-   - Filas de productos: 4 mm de alto; 8 mm para 2 líneas (8 pt ≈ 1 mm)
+   Configuración recomendada para impresora térmica de 58 mm:
+   - Ancho del papel: 58 mm
+   - Alto del papel: 297 mm
+   - Ancho del contenido imprimible: 48 mm
+   - Margen izquierdo: 2 mm
+   - Margen derecho: 2 mm
+   - Margen superior / inferior: 2 mm
    ========================================================================== */
 @media print {
   @page {
     size: 58mm 297mm;
-    margin: 0;
+    margin-top: 2mm;
+    margin-bottom: 2mm;
+    margin-left: 2mm;
+    margin-right: 2mm;
   }
 
   /* Ocultar barra lateral, topbar, navegaciones, botones y encabezados del sistema */
@@ -220,7 +224,7 @@ button, input, select, textarea {
   html, body {
     background: #ffffff !important;
     color: #000000 !important;
-    margin: 0 !important;
+    margin: 0 auto !important;
     padding: 0 !important;
     width: 48mm !important;
     max-width: 48mm !important;
@@ -234,7 +238,7 @@ button, input, select, textarea {
   .app-main,
   .main-content {
     display: block !important;
-    margin: 0 !important;
+    margin: 0 auto !important;
     padding: 0 !important;
     width: 48mm !important;
     max-width: 48mm !important;
@@ -248,7 +252,7 @@ button, input, select, textarea {
     background: transparent !important;
     display: block !important;
     padding: 0 !important;
-    margin: 0 !important;
+    margin: 0 auto !important;
     width: 48mm !important;
     max-width: 48mm !important;
     height: auto !important;
@@ -270,7 +274,7 @@ button, input, select, textarea {
 
   .modal-body {
     padding: 0 !important;
-    margin: 0 !important;
+    margin: 0 auto !important;
     max-height: none !important;
     overflow: visible !important;
     background: transparent !important;
@@ -285,8 +289,8 @@ button, input, select, textarea {
     position: static !important;
     width: 48mm !important;
     max-width: 48mm !important;
-    margin: 0 !important;
-    padding: 1.5mm 0.5mm 1.5mm 0.5mm !important;
+    margin: 0 auto !important;
+    padding: 1mm 0 !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;
@@ -318,8 +322,8 @@ button, input, select, textarea {
 
   .ticket-recibo table,
   table.ticket-table {
-    width: 47mm !important;
-    max-width: 47mm !important;
+    width: 48mm !important;
+    max-width: 48mm !important;
     table-layout: fixed !important;
     border-collapse: collapse !important;
     margin: 1mm 0 !important;
@@ -350,20 +354,20 @@ button, input, select, textarea {
     word-break: break-word !important;
   }
 
-  /* Distribución de columnas 47 mm */
+  /* Distribución de columnas 48 mm */
   .ticket-recibo table th:nth-child(1):nth-last-child(5), .ticket-recibo table td:nth-child(1):nth-last-child(5) { width: 5.5mm !important; text-align: center !important; }
-  .ticket-recibo table th:nth-child(2):nth-last-child(4), .ticket-recibo table td:nth-child(2):nth-last-child(4) { width: 16mm !important; text-align: left !important; padding-left: 0.8mm !important; }
-  .ticket-recibo table th:nth-child(3):nth-last-child(3), .ticket-recibo table td:nth-child(3):nth-last-child(3) { width: 8mm !important; text-align: left !important; font-family: monospace !important; }
+  .ticket-recibo table th:nth-child(2):nth-last-child(4), .ticket-recibo table td:nth-child(2):nth-last-child(4) { width: 17mm !important; text-align: left !important; padding-left: 0.8mm !important; }
+  .ticket-recibo table th:nth-child(3):nth-last-child(3), .ticket-recibo table td:nth-child(3):nth-last-child(3) { width: 7.5mm !important; text-align: left !important; font-family: monospace !important; }
   .ticket-recibo table th:nth-child(4):nth-last-child(2), .ticket-recibo table td:nth-child(4):nth-last-child(2) { width: 8mm !important; text-align: right !important; }
-  .ticket-recibo table th:nth-child(5):nth-last-child(1), .ticket-recibo table td:nth-child(5):nth-last-child(1) { width: 9.5mm !important; text-align: right !important; }
+  .ticket-recibo table th:nth-child(5):nth-last-child(1), .ticket-recibo table td:nth-child(5):nth-last-child(1) { width: 10mm !important; text-align: right !important; }
 
   .ticket-recibo table th:nth-child(1):nth-last-child(4), .ticket-recibo table td:nth-child(1):nth-last-child(4) { width: 5mm !important; text-align: center !important; }
-  .ticket-recibo table th:nth-child(2):nth-last-child(3), .ticket-recibo table td:nth-child(2):nth-last-child(3) { width: 23mm !important; text-align: left !important; }
+  .ticket-recibo table th:nth-child(2):nth-last-child(3), .ticket-recibo table td:nth-child(2):nth-last-child(3) { width: 24mm !important; text-align: left !important; }
   .ticket-recibo table th:nth-child(3):nth-last-child(2), .ticket-recibo table td:nth-child(3):nth-last-child(2) { width: 8mm !important; text-align: right !important; }
   .ticket-recibo table th:nth-child(4):nth-last-child(1), .ticket-recibo table td:nth-child(4):nth-last-child(1) { width: 11mm !important; text-align: right !important; }
 
   .ticket-recibo table th:nth-child(1):nth-last-child(3), .ticket-recibo table td:nth-child(1):nth-last-child(3) { width: 5mm !important; text-align: center !important; }
-  .ticket-recibo table th:nth-child(2):nth-last-child(2), .ticket-recibo table td:nth-child(2):nth-last-child(2) { width: 28mm !important; text-align: left !important; }
+  .ticket-recibo table th:nth-child(2):nth-last-child(2), .ticket-recibo table td:nth-child(2):nth-last-child(2) { width: 29mm !important; text-align: left !important; }
   .ticket-recibo table th:nth-child(3):nth-last-child(1), .ticket-recibo table td:nth-child(3):nth-last-child(1) { width: 14mm !important; text-align: right !important; }
 
   .ticket-recibo img {

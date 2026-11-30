@@ -1,11 +1,12 @@
 /**
  * Utilidad para impresión de vouchers, tickets y comprobantes electrónicos SUNAT.
- * Configurado específicamente para impresoras térmicas de 58 mm (203 dpi):
- * - Papel: 58 mm de ancho
- * - Área imprimible: 48 mm de ancho (márgenes laterales de 5 mm)
+ * Configuración recomendada para impresora térmica de 58 mm:
+ * - Ancho del papel: 58 mm
+ * - Alto del papel: 297 mm
+ * - Ancho del contenido imprimible: 48 mm
+ * - Margen izquierdo: 2 mm
+ * - Margen derecho: 2 mm
  * - Márgenes superior e inferior: 2 mm
- * - Centro del papel: x = 29 mm
- * - Filas de productos: 4 mm de alto; 8 mm para texto en 2 líneas (8 pt ≈ 1 mm)
  * - Código QR de alta resolución con fallback SVG garantizado
  */
 
@@ -46,23 +47,27 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
       <title>${tituloDocumento}</title>
       <style>
         /* =========================================================
-           MEDIDAS PARA IMPRESORA TÉRMICA DE 58 MM (203 DPI)
-           Papel: 58 mm ancho (rollo continuo estándar POS-58)
-           Área imprimible del cabezal físico: 48 mm (384 dots a 203 dpi)
-           Ancho máximo de contenido útil: 47 mm (garantiza 0.5 mm de margen
-           seguro a cada lado para evitar cualquier corte o desborde derecho)
-           Márgenes físicos: 0 (el driver de Windows POS-58 mapea x=0 al cabezal)
+           CONFIGURACIÓN RECOMENDADA IMPRESORA TÉRMICA 58 MM
+           - Ancho del papel: 58 mm
+           - Alto del papel: 297 mm
+           - Ancho del contenido imprimible: 48 mm
+           - Margen izquierdo: 2 mm
+           - Margen derecho: 2 mm
+           - Margen superior / inferior: 2 mm
            ========================================================= */
         @page {
           size: 58mm 297mm;
-          margin: 0;
+          margin-top: 2mm;
+          margin-bottom: 2mm;
+          margin-left: 2mm;
+          margin-right: 2mm;
         }
 
         @media print {
           html, body {
             width: 48mm !important;
             max-width: 48mm !important;
-            margin: 0 !important;
+            margin: 0 auto !important;
             padding: 0 !important;
             background: #ffffff !important;
             -webkit-print-color-adjust: exact !important;
@@ -82,7 +87,7 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
         body {
           width: 48mm !important;
           max-width: 48mm !important;
-          margin: 0 !important;
+          margin: 0 auto !important;
           padding: 0 !important;
           font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
           font-size: 7pt !important;
@@ -91,15 +96,15 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
           background: #ffffff !important;
         }
 
-        /* Contenedor principal del ticket (48 mm exactos del cabezal térmico) */
+        /* Contenedor principal del ticket (48 mm exactos del contenido imprimible) */
         .ticket-recibo,
         #seccion-nota-credito-imprimible,
         #seccion-nota-credito-pos-imprimible,
         #printSection {
           width: 48mm !important;
           max-width: 48mm !important;
-          margin: 0 !important;
-          padding: 1.5mm 0.5mm 1.5mm 0.5mm !important;
+          margin: 0 auto !important;
+          padding: 1mm 0 !important;
           box-sizing: border-box !important;
           border: none !important;
           box-shadow: none !important;
@@ -256,19 +261,19 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
           overflow-wrap: break-word !important;
         }
 
-        /* Distribución de columnas para ancho estricto de 47 mm (evita corte derecho) */
-        /* Tabla con 5 columnas (Cant: 5.5mm, Descripción: 16mm, Lote: 8mm, P.Unit: 8mm, Total: 9.5mm = 47mm) */
+        /* Distribución de columnas para ancho imprimible de 48 mm */
+        /* Tabla con 5 columnas (Cant: 5.5mm, Descripción: 17mm, Lote: 7.5mm, P.Unit: 8mm, Total: 10mm = 48mm) */
         table th:nth-child(1):nth-last-child(5), table td:nth-child(1):nth-last-child(5) {
           width: 5.5mm !important;
           text-align: center !important;
         }
         table th:nth-child(2):nth-last-child(4), table td:nth-child(2):nth-last-child(4) {
-          width: 16mm !important;
+          width: 17mm !important;
           text-align: left !important;
           padding-left: 0.8mm !important;
         }
         table th:nth-child(3):nth-last-child(3), table td:nth-child(3):nth-last-child(3) {
-          width: 8mm !important;
+          width: 7.5mm !important;
           text-align: left !important;
           font-family: monospace !important;
         }
@@ -277,17 +282,17 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
           text-align: right !important;
         }
         table th:nth-child(5):nth-last-child(1), table td:nth-child(5):nth-last-child(1) {
-          width: 9.5mm !important;
+          width: 10mm !important;
           text-align: right !important;
         }
 
-        /* Tabla con 4 columnas (Cant: 5mm, Descripción: 23mm, P.Unit: 8mm, Total: 11mm = 47mm) */
+        /* Tabla con 4 columnas (Cant: 5mm, Descripción: 24mm, P.Unit: 8mm, Total: 11mm = 48mm) */
         table th:nth-child(1):nth-last-child(4), table td:nth-child(1):nth-last-child(4) {
           width: 5mm !important;
           text-align: center !important;
         }
         table th:nth-child(2):nth-last-child(3), table td:nth-child(2):nth-last-child(3) {
-          width: 23mm !important;
+          width: 24mm !important;
           text-align: left !important;
         }
         table th:nth-child(3):nth-last-child(2), table td:nth-child(3):nth-last-child(2) {
@@ -299,13 +304,13 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
           text-align: right !important;
         }
 
-        /* Tabla con 3 columnas (Cant: 5mm, Descripción: 28mm, Total: 14mm = 47mm) */
+        /* Tabla con 3 columnas (Cant: 5mm, Descripción: 29mm, Total: 14mm = 48mm) */
         table th:nth-child(1):nth-last-child(3), table td:nth-child(1):nth-last-child(3) {
           width: 5mm !important;
           text-align: center !important;
         }
         table th:nth-child(2):nth-last-child(2), table td:nth-child(2):nth-last-child(2) {
-          width: 28mm !important;
+          width: 29mm !important;
           text-align: left !important;
         }
         table th:nth-child(3):nth-last-child(1), table td:nth-child(3):nth-last-child(1) {
@@ -313,13 +318,13 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
           text-align: right !important;
         }
 
-        /* Bloque de totales alineado (Ancho 47 mm) */
+        /* Bloque de totales alineado (Ancho 48 mm) */
         div[style*="width: 220px"],
         div[style*="width: 200px"],
         div[style*="margin-left: auto"],
         .ticket-totales {
-          width: 47mm !important;
-          max-width: 47mm !important;
+          width: 48mm !important;
+          max-width: 48mm !important;
           margin: 1mm 0 !important;
           font-size: 7pt !important;
           line-height: 1.25 !important;
