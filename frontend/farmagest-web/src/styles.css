@@ -192,10 +192,7 @@ button, input, select, textarea {
 @media print {
   @page {
     size: 58mm 297mm;
-    margin-top: 2mm;
-    margin-bottom: 2mm;
-    margin-left: 2mm;
-    margin-right: 2mm;
+    margin: 0;
   }
 
   /* Ocultar barra lateral, topbar, navegaciones, botones y encabezados del sistema */
@@ -224,7 +221,7 @@ button, input, select, textarea {
   html, body {
     background: #ffffff !important;
     color: #000000 !important;
-    margin: 0 auto !important;
+    margin: 0 !important;
     padding: 0 !important;
     width: 52mm !important;
     max-width: 52mm !important;
@@ -238,7 +235,7 @@ button, input, select, textarea {
   .app-main,
   .main-content {
     display: block !important;
-    margin: 0 auto !important;
+    margin: 0 !important;
     padding: 0 !important;
     width: 52mm !important;
     max-width: 52mm !important;
@@ -289,8 +286,8 @@ button, input, select, textarea {
     position: static !important;
     width: 52mm !important;
     max-width: 52mm !important;
-    margin: 0 auto !important;
-    padding: 1mm 0 !important;
+    margin: 0 !important;
+    padding: 0.5mm 0 !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;

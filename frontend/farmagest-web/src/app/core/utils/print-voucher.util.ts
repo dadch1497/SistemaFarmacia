@@ -51,23 +51,18 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
            - Ancho del papel: 58 mm
            - Alto del papel: 297 mm
            - Ancho del contenido imprimible: 52 mm
-           - Margen izquierdo: 2 mm
-           - Margen derecho: 2 mm
-           - Margen superior / inferior: 2 mm
+           - Margen en 0 para evitar doble margen con el driver físico
            ========================================================= */
         @page {
           size: 58mm 297mm;
-          margin-top: 2mm;
-          margin-bottom: 2mm;
-          margin-left: 2mm;
-          margin-right: 2mm;
+          margin: 0;
         }
 
         @media print {
           html, body {
             width: 52mm !important;
             max-width: 52mm !important;
-            margin: 0 auto !important;
+            margin: 0 !important;
             padding: 0 !important;
             background: #ffffff !important;
             -webkit-print-color-adjust: exact !important;
@@ -87,7 +82,7 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
         body {
           width: 52mm !important;
           max-width: 52mm !important;
-          margin: 0 auto !important;
+          margin: 0 !important;
           padding: 0 !important;
           font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
           font-size: 7.2pt !important;
@@ -96,15 +91,15 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
           background: #ffffff !important;
         }
 
-        /* Contenedor principal del ticket (52 mm exactos del contenido imprimible) */
+        /* Contenedor principal del ticket (52 mm alineado a la izquierda sin hueco) */
         .ticket-recibo,
         #seccion-nota-credito-imprimible,
         #seccion-nota-credito-pos-imprimible,
         #printSection {
           width: 52mm !important;
           max-width: 52mm !important;
-          margin: 0 auto !important;
-          padding: 1mm 0 !important;
+          margin: 0 !important;
+          padding: 0.5mm 0 !important;
           box-sizing: border-box !important;
           border: none !important;
           box-shadow: none !important;
