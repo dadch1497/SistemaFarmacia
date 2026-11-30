@@ -47,14 +47,14 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
       <title>${tituloDocumento}</title>
       <style>
         /* =========================================================
-           CONFIGURACIÓN RECOMENDADA IMPRESORA TÉRMICA 58 MM
-           - Ancho del papel: 58 mm
+           CONFIGURACIÓN IMPRESORA TÉRMICA 52 MM
+           - Ancho de página configurada: 52 mm
            - Alto del papel: 297 mm
            - Ancho del contenido imprimible: 52 mm
            - Margen en 0 para evitar doble margen con el driver físico
            ========================================================= */
         @page {
-          size: 58mm 297mm;
+          size: 52mm 297mm;
           margin: 0;
         }
 
@@ -215,12 +215,12 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
           margin-bottom: 0.4mm !important;
         }
 
-        /* Tabla de productos (Ancho total estricto: 47 mm para holgura de seguridad) */
+        /* Tabla de productos (Ancho total: 52 mm) */
         table,
         .ticket-recibo table,
         table.ticket-table {
-          width: 47mm !important;
-          max-width: 47mm !important;
+          width: 52mm !important;
+          max-width: 52mm !important;
           table-layout: fixed !important;
           border-collapse: collapse !important;
           margin: 1mm 0 !important;
@@ -325,16 +325,27 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
           line-height: 1.25 !important;
         }
 
+        .ticket-totales .fila {
+          display: flex !important;
+          justify-content: space-between !important;
+          width: 100% !important;
+        }
+
         div[style*="TOTAL DEVUELTO"],
         div[style*="TOTAL:"],
         div[style*="IMPORTE TOTAL:"],
         .ticket-totales .fila-total,
+        .ticket-totales .total-final,
         .ticket-gran-total {
+          display: flex !important;
+          justify-content: space-between !important;
+          width: 100% !important;
           font-size: 8pt !important;
           font-weight: 900 !important;
           border-top: 1px solid #000000 !important;
-          padding-top: 0.6mm !important;
-          margin-top: 0.6mm !important;
+          border-bottom: 1px dashed #000000 !important;
+          padding: 0.6mm 0 !important;
+          margin: 0.6mm 0 !important;
         }
 
         /* Código QR SUNAT Centrado */
