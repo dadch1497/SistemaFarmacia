@@ -447,11 +447,21 @@ public class VentaService {
             org.slf4j.LoggerFactory.getLogger(VentaService.class).warn("Error al emitir Nota de Crédito ante SUNAT vía PHP: {}", e.getMessage());
         }
 
-        // Si es devolución total, anular venta
-        if ("01".equals(request.getTipoNotaCredito()) || "06".equals(request.getTipoNotaCredito())) {
+        // Actualizar estado de la venta según monto acumulado devuelto o tipo de Nota de Crédito
+        BigDecimal totalDevueltoAcumulado = devolucionRepository.findByVentaId(venta.getId()).stream()
+                .map(d -> d.getTotalDevuelto() != null ? d.getTotalDevuelto() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        boolean esAnulacionTotal = "01".equals(request.getTipoNotaCredito())
+                || "06".equals(request.getTipoNotaCredito())
+                || (venta.getTotal() != null && totalDevueltoAcumulado.compareTo(venta.getTotal()) >= 0);
+
+        if (esAnulacionTotal) {
             venta.setEstado(EstadoVenta.ANULADA);
-            ventaRepository.save(venta);
+        } else {
+            venta.setEstado(EstadoVenta.CON_NOTA_CREDITO);
         }
+        ventaRepository.save(venta);
 
         return mapearNotaCreditoDto(guardada);
     }

@@ -276,7 +276,220 @@ XML;
         // 1. Generar XML UBL 2.1
         $xmlUnsigned = $this->generarXmlUbl21($tipoDoc, $serie, $numero, $subtotal, $igv, $total, $tipoDocCliente, $numDocCliente, $nomCliente, $items);
 
-        // 2. Firmar XML
+        // 2. Firmar, empaquetar y enviar vía SOAP a SUNAT
+        return $this->firmarYEnviarSunat($tipoDoc, $serie, $numero, $xmlUnsigned);
+    }
+
+    public function generarXmlNotaCreditoUbl21(
+        string $serie,
+        string $numero,
+        float $subtotal,
+        float $igv,
+        float $total,
+        string $tipoDocCliente,
+        string $numDocCliente,
+        string $nomCliente,
+        string $tipDocAfectado,
+        string $numDocAfectado,
+        string $codMotivo,
+        string $desMotivo,
+        array $items
+    ): string {
+        date_default_timezone_set('America/Lima');
+        $comprobante = "$serie-$numero";
+        $fecha = date('Y-m-d');
+        $hora = date('H:i:s');
+        $montoLetras = $this->montoEnLetras($total);
+
+        $rucEmisor = $this->config['ruc'];
+        $razonSocialEmisor = $this->config['empresa']['razon_social'];
+        $nombreComercial = $this->config['empresa']['nombre_comercial'];
+        $ubigeo = $this->config['empresa']['direccion']['ubigeo'];
+        $departamento = $this->config['empresa']['direccion']['departamento'];
+        $provincia = $this->config['empresa']['direccion']['provincia'];
+        $distrito = $this->config['empresa']['direccion']['distrito'];
+        $direccion = $this->config['empresa']['direccion']['direccion'];
+
+        $subtotalStr = number_format($subtotal, 2, '.', '');
+        $igvStr = number_format($igv, 2, '.', '');
+        $totalStr = number_format($total, 2, '.', '');
+        $motivoClean = htmlspecialchars(trim($desMotivo ?: 'DEVOLUCION'), ENT_QUOTES | ENT_XML1, 'UTF-8');
+
+        $linesXml = '';
+        foreach ($items as $idx => $it) {
+            $lineId = $idx + 1;
+            $cant = (float)($it['cantidad'] ?? 1);
+            $cantStr = number_format($cant, 0, '.', '');
+            $pu = (float)($it['precioUnitario'] ?? $total);
+            $puStr = number_format($pu, 2, '.', '');
+            $lineTot = round($cant * $pu, 2);
+            $subtLine = round($lineTot / 1.18, 2);
+            $subtLineStr = number_format($subtLine, 2, '.', '');
+            $igvLine = round($lineTot - $subtLine, 2);
+            $igvLineStr = number_format($igvLine, 2, '.', '');
+            $valUnit = round($pu / 1.18, 2);
+            $valUnitStr = number_format($valUnit, 2, '.', '');
+            $desc = !empty($it['nombreProducto']) ? $it['nombreProducto'] : (!empty($it['descripcion']) ? $it['descripcion'] : (!empty($it['nombre']) ? $it['nombre'] : ("ITEM " . $lineId)));
+            $descClean = htmlspecialchars(trim($desc), ENT_QUOTES | ENT_XML1, 'UTF-8');
+            $codProd = !empty($it['codigoProducto']) ? $it['codigoProducto'] : (!empty($it['codigo']) ? $it['codigo'] : (!empty($it['codigoBarras']) ? $it['codigoBarras'] : ("PROD-" . ($it['productoId'] ?? $lineId))));
+            $codProdClean = htmlspecialchars(trim($codProd), ENT_QUOTES | ENT_XML1, 'UTF-8');
+
+            $linesXml .= <<<XML
+
+    <cac:CreditNoteLine>
+        <cbc:ID>{$lineId}</cbc:ID>
+        <cbc:CreditedQuantity unitCode="NIU">{$cantStr}</cbc:CreditedQuantity>
+        <cbc:LineExtensionAmount currencyID="PEN">{$subtLineStr}</cbc:LineExtensionAmount>
+        <cac:PricingReference>
+            <cac:AlternativeConditionPrice>
+                <cbc:PriceAmount currencyID="PEN">{$puStr}</cbc:PriceAmount>
+                <cbc:PriceTypeCode>01</cbc:PriceTypeCode>
+            </cac:AlternativeConditionPrice>
+        </cac:PricingReference>
+        <cac:TaxTotal>
+            <cbc:TaxAmount currencyID="PEN">{$igvLineStr}</cbc:TaxAmount>
+            <cac:TaxSubtotal>
+                <cbc:TaxableAmount currencyID="PEN">{$subtLineStr}</cbc:TaxableAmount>
+                <cbc:TaxAmount currencyID="PEN">{$igvLineStr}</cbc:TaxAmount>
+                <cac:TaxCategory>
+                    <cbc:Percent>18.00</cbc:Percent>
+                    <cbc:TaxExemptionReasonCode>10</cbc:TaxExemptionReasonCode>
+                    <cac:TaxScheme>
+                        <cbc:ID>1000</cbc:ID>
+                        <cbc:Name>IGV</cbc:Name>
+                        <cbc:TaxTypeCode>VAT</cbc:TaxTypeCode>
+                    </cac:TaxScheme>
+                </cac:TaxCategory>
+            </cac:TaxSubtotal>
+        </cac:TaxTotal>
+        <cac:Item>
+            <cbc:Description><![CDATA[{$descClean}]]></cbc:Description>
+            <cac:SellersItemIdentification>
+                <cbc:ID>{$codProdClean}</cbc:ID>
+            </cac:SellersItemIdentification>
+        </cac:Item>
+        <cac:Price>
+            <cbc:PriceAmount currencyID="PEN">{$valUnitStr}</cbc:PriceAmount>
+        </cac:Price>
+    </cac:CreditNoteLine>
+XML;
+        }
+
+        return <<<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"
+            xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+            xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+            xmlns:ccts="urn:un:unece:uncefact:documentation:2"
+            xmlns:ds="http://www.w3.org/2000/09/xmldsig#"
+            xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2"
+            xmlns:qdt="urn:oasis:names:specification:ubl:schema:xsd:QualifiedDatatypes-2"
+            xmlns:udt="urn:un:unece:uncefact:data:specification:UnqualifiedDataTypesSchemaModule:2"
+            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <ext:UBLExtensions>
+        <ext:UBLExtension>
+            <ext:ExtensionContent>
+            </ext:ExtensionContent>
+        </ext:UBLExtension>
+    </ext:UBLExtensions>
+    <cbc:UBLVersionID>2.1</cbc:UBLVersionID>
+    <cbc:CustomizationID>2.0</cbc:CustomizationID>
+    <cbc:ID>{$comprobante}</cbc:ID>
+    <cbc:IssueDate>{$fecha}</cbc:IssueDate>
+    <cbc:IssueTime>{$hora}</cbc:IssueTime>
+    <cbc:Note languageLocaleID="1000"><![CDATA[{$montoLetras}]]></cbc:Note>
+    <cbc:DocumentCurrencyCode>PEN</cbc:DocumentCurrencyCode>
+    <cac:DiscrepancyResponse>
+        <cbc:ReferenceID>{$numDocAfectado}</cbc:ReferenceID>
+        <cbc:ResponseCode>{$codMotivo}</cbc:ResponseCode>
+        <cbc:Description><![CDATA[{$motivoClean}]]></cbc:Description>
+    </cac:DiscrepancyResponse>
+    <cac:BillingReference>
+        <cac:InvoiceDocumentReference>
+            <cbc:ID>{$numDocAfectado}</cbc:ID>
+            <cbc:DocumentTypeCode>{$tipDocAfectado}</cbc:DocumentTypeCode>
+        </cac:InvoiceDocumentReference>
+    </cac:BillingReference>
+    <cac:Signature>
+        <cbc:ID>SIGN{$rucEmisor}</cbc:ID>
+        <cac:SignatoryParty>
+            <cac:PartyIdentification>
+                <cbc:ID>{$rucEmisor}</cbc:ID>
+            </cac:PartyIdentification>
+            <cac:PartyName>
+                <cbc:Name><![CDATA[{$razonSocialEmisor}]]></cbc:Name>
+            </cac:PartyName>
+        </cac:SignatoryParty>
+        <cac:DigitalSignatureAttachment>
+            <cac:ExternalReference>
+                <cbc:URI>#SIGN{$rucEmisor}</cbc:URI>
+            </cac:ExternalReference>
+        </cac:DigitalSignatureAttachment>
+    </cac:Signature>
+    <cac:AccountingSupplierParty>
+        <cac:Party>
+            <cac:PartyIdentification>
+                <cbc:ID schemeID="6">{$rucEmisor}</cbc:ID>
+            </cac:PartyIdentification>
+            <cac:PartyName>
+                <cbc:Name><![CDATA[{$nombreComercial}]]></cbc:Name>
+            </cac:PartyName>
+            <cac:PartyLegalEntity>
+                <cbc:RegistrationName><![CDATA[{$razonSocialEmisor}]]></cbc:RegistrationName>
+                <cac:RegistrationAddress>
+                    <cbc:ID>{$ubigeo}</cbc:ID>
+                    <cbc:AddressTypeCode>0000</cbc:AddressTypeCode>
+                    <cbc:CityName>{$provincia}</cbc:CityName>
+                    <cbc:CountrySubentity>{$departamento}</cbc:CountrySubentity>
+                    <cbc:District>{$distrito}</cbc:District>
+                    <cac:AddressLine>
+                        <cbc:Line><![CDATA[{$direccion}]]></cbc:Line>
+                    </cac:AddressLine>
+                    <cac:Country>
+                        <cbc:IdentificationCode>PE</cbc:IdentificationCode>
+                    </cac:Country>
+                </cac:RegistrationAddress>
+            </cac:PartyLegalEntity>
+        </cac:Party>
+    </cac:AccountingSupplierParty>
+    <cac:AccountingCustomerParty>
+        <cac:Party>
+            <cac:PartyIdentification>
+                <cbc:ID schemeID="{$tipoDocCliente}">{$numDocCliente}</cbc:ID>
+            </cac:PartyIdentification>
+            <cac:PartyLegalEntity>
+                <cbc:RegistrationName><![CDATA[{$nomCliente}]]></cbc:RegistrationName>
+            </cac:PartyLegalEntity>
+        </cac:Party>
+    </cac:AccountingCustomerParty>
+    <cac:TaxTotal>
+        <cbc:TaxAmount currencyID="PEN">{$igvStr}</cbc:TaxAmount>
+        <cac:TaxSubtotal>
+            <cbc:TaxableAmount currencyID="PEN">{$subtotalStr}</cbc:TaxableAmount>
+            <cbc:TaxAmount currencyID="PEN">{$igvStr}</cbc:TaxAmount>
+            <cac:TaxCategory>
+                <cac:TaxScheme>
+                    <cbc:ID>1000</cbc:ID>
+                    <cbc:Name>IGV</cbc:Name>
+                    <cbc:TaxTypeCode>VAT</cbc:TaxTypeCode>
+                </cac:TaxScheme>
+            </cac:TaxCategory>
+        </cac:TaxSubtotal>
+    </cac:TaxTotal>
+    <cac:LegalMonetaryTotal>
+        <cbc:LineExtensionAmount currencyID="PEN">{$subtotalStr}</cbc:LineExtensionAmount>
+        <cbc:TaxInclusiveAmount currencyID="PEN">{$totalStr}</cbc:TaxInclusiveAmount>
+        <cbc:PayableAmount currencyID="PEN">{$totalStr}</cbc:PayableAmount>
+    </cac:LegalMonetaryTotal>{$linesXml}
+</CreditNote>
+XML;
+    }
+
+    private function firmarYEnviarSunat(string $tipoDoc, string $serie, string $numero, string $xmlUnsigned): array
+    {
+        $comprobante = "$serie-$numero";
+
+        // Firmar XML
         $certPath = $this->config['cert_path'];
         if (!file_exists($certPath)) {
             throw new \Exception("Certificado digital no encontrado en $certPath");
@@ -420,7 +633,83 @@ XML;
 
     public function emitirNotaCredito(array $datos): array
     {
-        return $this->emitirComprobante($datos);
+        date_default_timezone_set('America/Lima');
+        $tipoDoc = '07';
+        $tipDocAfectado = $datos['tipDocAfectado'] ?? (($datos['tipoComprobanteModificado'] ?? '') === 'FACTURA' ? '01' : '03');
+        $serieDefecto = ($tipDocAfectado === '01') ? 'FC01' : 'BC01';
+        $serie = $datos['serie'] ?? $serieDefecto;
+        $numero = str_pad((string)($datos['numero'] ?? '1'), 8, '0', STR_PAD_LEFT);
+
+        $numDocAfectado = $datos['numDocAfectado'] ?? '';
+        if (empty($numDocAfectado) && !empty($datos['serieModificado']) && !empty($datos['numeroModificado'])) {
+            $numDocAfectado = $datos['serieModificado'] . '-' . str_pad((string)$datos['numeroModificado'], 8, '0', STR_PAD_LEFT);
+        }
+
+        $codMotivo = $datos['codMotivo'] ?? ($datos['tipoNotaCredito'] ?? '07');
+        $desMotivo = $datos['desMotivo'] ?? ($datos['motivo'] ?? 'Devolución por ítem');
+
+        $items = $datos['items'] ?? ($datos['detalles'] ?? []);
+        if (empty($items)) {
+            $items = [
+                [
+                    'productoId' => 1,
+                    'descripcion' => 'DEVOLUCION DE MERCADERIA',
+                    'cantidad' => 1,
+                    'precioUnitario' => (float)($datos['total'] ?? 0.00)
+                ]
+            ];
+        }
+
+        $calcSubtotal = 0;
+        $calcIgv = 0;
+        $calcTotal = 0;
+        foreach ($items as $it) {
+            $cant = (float)($it['cantidad'] ?? 1);
+            $pu = (float)($it['precioUnitario'] ?? 0);
+            $lineTot = round($cant * $pu, 2);
+            $subtLine = round($lineTot / 1.18, 2);
+            $igvLine = round($lineTot - $subtLine, 2);
+            $calcSubtotal += $subtLine;
+            $calcIgv += $igvLine;
+            $calcTotal += $lineTot;
+        }
+
+        $total = round($calcTotal, 2);
+        $subtotal = round($calcSubtotal, 2);
+        $igv = round($calcIgv, 2);
+
+        $cliente = $datos['cliente'] ?? [];
+        $numDocCliente = trim($cliente['numeroDocumento'] ?? ($datos['clienteNumeroDocumento'] ?? '00000000'));
+        $nomCliente = trim(!empty($cliente['nombresORazonSocial']) ? $cliente['nombresORazonSocial'] : (!empty($cliente['razonSocial']) ? $cliente['razonSocial'] : ($datos['clienteNombre'] ?? 'CLIENTES VARIOS')));
+
+        $tipoDocCliente = '0';
+        if (($cliente['tipoDocumento'] ?? '') === 'RUC' || strlen($numDocCliente) === 11) {
+            $tipoDocCliente = '6';
+        } elseif (($cliente['tipoDocumento'] ?? '') === 'DNI' || (strlen($numDocCliente) === 8 && $numDocCliente !== '00000000')) {
+            $tipoDocCliente = '1';
+        } else {
+            $tipoDocCliente = '0';
+            $numDocCliente = '00000000';
+            $nomCliente = 'CLIENTES VARIOS';
+        }
+
+        $xmlUnsigned = $this->generarXmlNotaCreditoUbl21(
+            $serie,
+            $numero,
+            $subtotal,
+            $igv,
+            $total,
+            $tipoDocCliente,
+            $numDocCliente,
+            $nomCliente,
+            $tipDocAfectado,
+            $numDocAfectado,
+            $codMotivo,
+            $desMotivo,
+            $items
+        );
+
+        return $this->firmarYEnviarSunat($tipoDoc, $serie, $numero, $xmlUnsigned);
     }
 }
 
