@@ -33,7 +33,9 @@ class SunatService
         string $tipoDocCliente,
         string $numDocCliente,
         string $nomCliente,
-        array $items
+        array $items,
+        float $descuentoGlobalSinIgv = 0.0,
+        float $baseBrutaSinIgv = 0.0
     ): string {
         date_default_timezone_set('America/Lima');
         $comprobante = "$serie-$numero";
@@ -53,6 +55,23 @@ class SunatService
         $subtotalStr = number_format($subtotal, 2, '.', '');
         $igvStr = number_format($igv, 2, '.', '');
         $totalStr = number_format($total, 2, '.', '');
+
+        $allowanceChargeXml = '';
+        if ($descuentoGlobalSinIgv > 0 && $baseBrutaSinIgv > 0) {
+            $factorStr = number_format(min(1, $descuentoGlobalSinIgv / $baseBrutaSinIgv), 5, '.', '');
+            $descSinIgvStr = number_format($descuentoGlobalSinIgv, 2, '.', '');
+            $baseBrutaStr = number_format($baseBrutaSinIgv, 2, '.', '');
+            $allowanceChargeXml = <<<XML
+
+    <cac:AllowanceCharge>
+        <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
+        <cbc:AllowanceChargeReasonCode>02</cbc:AllowanceChargeReasonCode>
+        <cbc:MultiplierFactorNumeric>{$factorStr}</cbc:MultiplierFactorNumeric>
+        <cbc:Amount currencyID="PEN">{$descSinIgvStr}</cbc:Amount>
+        <cbc:BaseAmount currencyID="PEN">{$baseBrutaStr}</cbc:BaseAmount>
+    </cac:AllowanceCharge>
+XML;
+        }
 
         $linesXml = '';
         foreach ($items as $idx => $it) {
@@ -194,7 +213,7 @@ XML;
     <cac:PaymentTerms>
         <cbc:ID>FormaPago</cbc:ID>
         <cbc:PaymentMeansID>Contado</cbc:PaymentMeansID>
-    </cac:PaymentTerms>
+    </cac:PaymentTerms>{$allowanceChargeXml}
     <cac:TaxTotal>
         <cbc:TaxAmount currencyID="PEN">{$igvStr}</cbc:TaxAmount>
         <cac:TaxSubtotal>
@@ -254,9 +273,26 @@ XML;
             $calcTotal += $lineTot;
         }
 
-        $total = round($calcTotal, 2);
-        $subtotal = round($calcSubtotal, 2);
-        $igv = round($calcIgv, 2);
+        $baseBrutaSinIgv = round($calcSubtotal, 2);
+        $totalBruto = round($calcTotal, 2);
+        $montoDescuento = round((float)($datos['montoDescuento'] ?? 0), 2);
+        if ($montoDescuento <= 0 && isset($datos['total']) && round((float)$datos['total'], 2) > 0 && round((float)$datos['total'], 2) < $totalBruto) {
+            $montoDescuento = round($totalBruto - (float)$datos['total'], 2);
+        }
+
+        $descuentoGlobalSinIgv = 0.0;
+        if ($montoDescuento > 0 && $montoDescuento < $totalBruto) {
+            $total = (isset($datos['total']) && (float)$datos['total'] > 0)
+                ? round((float)$datos['total'], 2)
+                : round($totalBruto - $montoDescuento, 2);
+            $subtotal = round($total / 1.18, 2);
+            $igv = round($total - $subtotal, 2);
+            $descuentoGlobalSinIgv = round(max(0, $baseBrutaSinIgv - $subtotal), 2);
+        } else {
+            $total = $totalBruto;
+            $subtotal = $baseBrutaSinIgv;
+            $igv = round($calcIgv, 2);
+        }
 
         $cliente = $datos['cliente'] ?? [];
         $numDocCliente = trim($cliente['numeroDocumento'] ?? ($datos['clienteNumeroDocumento'] ?? '00000000'));
@@ -274,7 +310,7 @@ XML;
         }
 
         // 1. Generar XML UBL 2.1
-        $xmlUnsigned = $this->generarXmlUbl21($tipoDoc, $serie, $numero, $subtotal, $igv, $total, $tipoDocCliente, $numDocCliente, $nomCliente, $items);
+        $xmlUnsigned = $this->generarXmlUbl21($tipoDoc, $serie, $numero, $subtotal, $igv, $total, $tipoDocCliente, $numDocCliente, $nomCliente, $items, $descuentoGlobalSinIgv, $baseBrutaSinIgv);
 
         // 2. Firmar, empaquetar y enviar vía SOAP a SUNAT
         return $this->firmarYEnviarSunat($tipoDoc, $serie, $numero, $xmlUnsigned);
@@ -313,6 +349,23 @@ XML;
         $subtotalStr = number_format($subtotal, 2, '.', '');
         $igvStr = number_format($igv, 2, '.', '');
         $totalStr = number_format($total, 2, '.', '');
+
+        $allowanceChargeXml = '';
+        if ($descuentoGlobalSinIgv > 0 && $baseBrutaSinIgv > 0) {
+            $factorStr = number_format(min(1, $descuentoGlobalSinIgv / $baseBrutaSinIgv), 5, '.', '');
+            $descSinIgvStr = number_format($descuentoGlobalSinIgv, 2, '.', '');
+            $baseBrutaStr = number_format($baseBrutaSinIgv, 2, '.', '');
+            $allowanceChargeXml = <<<XML
+
+    <cac:AllowanceCharge>
+        <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
+        <cbc:AllowanceChargeReasonCode>02</cbc:AllowanceChargeReasonCode>
+        <cbc:MultiplierFactorNumeric>{$factorStr}</cbc:MultiplierFactorNumeric>
+        <cbc:Amount currencyID="PEN">{$descSinIgvStr}</cbc:Amount>
+        <cbc:BaseAmount currencyID="PEN">{$baseBrutaStr}</cbc:BaseAmount>
+    </cac:AllowanceCharge>
+XML;
+        }
         $motivoClean = htmlspecialchars(trim($desMotivo ?: 'DEVOLUCION'), ENT_QUOTES | ENT_XML1, 'UTF-8');
 
         $linesXml = '';
@@ -674,9 +727,26 @@ XML;
             $calcTotal += $lineTot;
         }
 
-        $total = round($calcTotal, 2);
-        $subtotal = round($calcSubtotal, 2);
-        $igv = round($calcIgv, 2);
+        $baseBrutaSinIgv = round($calcSubtotal, 2);
+        $totalBruto = round($calcTotal, 2);
+        $montoDescuento = round((float)($datos['montoDescuento'] ?? 0), 2);
+        if ($montoDescuento <= 0 && isset($datos['total']) && round((float)$datos['total'], 2) > 0 && round((float)$datos['total'], 2) < $totalBruto) {
+            $montoDescuento = round($totalBruto - (float)$datos['total'], 2);
+        }
+
+        $descuentoGlobalSinIgv = 0.0;
+        if ($montoDescuento > 0 && $montoDescuento < $totalBruto) {
+            $total = (isset($datos['total']) && (float)$datos['total'] > 0)
+                ? round((float)$datos['total'], 2)
+                : round($totalBruto - $montoDescuento, 2);
+            $subtotal = round($total / 1.18, 2);
+            $igv = round($total - $subtotal, 2);
+            $descuentoGlobalSinIgv = round(max(0, $baseBrutaSinIgv - $subtotal), 2);
+        } else {
+            $total = $totalBruto;
+            $subtotal = $baseBrutaSinIgv;
+            $igv = round($calcIgv, 2);
+        }
 
         $cliente = $datos['cliente'] ?? [];
         $numDocCliente = trim($cliente['numeroDocumento'] ?? ($datos['clienteNumeroDocumento'] ?? '00000000'));
