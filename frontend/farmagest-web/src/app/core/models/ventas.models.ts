@@ -72,6 +72,7 @@ export interface CrearClienteRequest {
 export interface Promocion {
   id: number;
   nombre: string;
+  codigoDescuento: string;
   tipoAlcance: 'POR_PRODUCTO' | 'POR_CATEGORIA' | 'POR_MONTO_TOTAL' | 'POR_VENCIMIENTO_PROXIMO';
   tipoDescuento: 'PORCENTAJE' | 'MONTO_FIJO' | 'N_X_M';
   valorDescuento?: number;
@@ -85,6 +86,7 @@ export interface Promocion {
 
 export interface CrearPromocionForm {
   nombre: string;
+  codigoDescuento?: string;
   tipoAlcance: 'POR_PRODUCTO' | 'POR_CATEGORIA' | 'POR_MONTO_TOTAL' | 'POR_VENCIMIENTO_PROXIMO';
   tipoDescuento: 'PORCENTAJE' | 'MONTO_FIJO' | 'N_X_M';
   valorDescuento?: number;

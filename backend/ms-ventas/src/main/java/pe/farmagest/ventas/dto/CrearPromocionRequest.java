@@ -13,6 +13,8 @@ public class CrearPromocionRequest {
     @NotBlank(message = "El nombre de la promoción es obligatorio")
     private String nombre;
 
+    private String codigoDescuento;
+
     @NotNull(message = "El tipo de alcance es obligatorio")
     private TipoAlcance tipoAlcance;
 
@@ -35,6 +37,9 @@ public class CrearPromocionRequest {
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
+
+    public String getCodigoDescuento() { return codigoDescuento; }
+    public void setCodigoDescuento(String codigoDescuento) { this.codigoDescuento = codigoDescuento; }
 
     public TipoAlcance getTipoAlcance() { return tipoAlcance; }
     public void setTipoAlcance(TipoAlcance tipoAlcance) { this.tipoAlcance = tipoAlcance; }

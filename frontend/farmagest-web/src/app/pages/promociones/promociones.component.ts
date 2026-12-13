@@ -29,6 +29,7 @@ export class PromocionesComponent implements OnInit {
 
   nuevaPromo: CrearPromocionForm = {
     nombre: '',
+    codigoDescuento: '',
     tipoAlcance: 'POR_PRODUCTO',
     tipoDescuento: 'PORCENTAJE',
     valorDescuento: 15,
@@ -70,7 +71,9 @@ export class PromocionesComponent implements OnInit {
 
       if (this.busqueda.trim()) {
         const q = this.busqueda.trim().toLowerCase();
-        if (!p.nombre.toLowerCase().includes(q)) return false;
+        const coincideNombre = p.nombre.toLowerCase().includes(q);
+        const coincideCodigo = (p.codigoDescuento || '').toLowerCase().includes(q);
+        if (!coincideNombre && !coincideCodigo) return false;
       }
       return true;
     });
@@ -116,6 +119,7 @@ export class PromocionesComponent implements OnInit {
   abrirModalNuevaPromo(): void {
     this.nuevaPromo = {
       nombre: '',
+      codigoDescuento: '',
       tipoAlcance: 'POR_PRODUCTO',
       tipoDescuento: 'PORCENTAJE',
       valorDescuento: 15,
@@ -157,6 +161,12 @@ export class PromocionesComponent implements OnInit {
         this.mostrarError('Error al crear promoción: ' + (err.error?.message || err.message));
       }
     });
+  }
+
+  copiarCodigo(codigo: string): void {
+    if (!codigo) return;
+    navigator.clipboard?.writeText(codigo);
+    this.mostrarExito(`Código de descuento '${codigo}' copiado al portapapeles.`);
   }
 
   // Helpers

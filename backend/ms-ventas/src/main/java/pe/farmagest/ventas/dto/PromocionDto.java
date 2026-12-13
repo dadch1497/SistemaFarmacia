@@ -8,6 +8,7 @@ import java.time.LocalDate;
 public class PromocionDto {
     private Long id;
     private String nombre;
+    private String codigoDescuento;
     private TipoAlcance tipoAlcance;
     private TipoDescuento tipoDescuento;
     private BigDecimal valorDescuento;
@@ -25,6 +26,9 @@ public class PromocionDto {
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
+
+    public String getCodigoDescuento() { return codigoDescuento; }
+    public void setCodigoDescuento(String codigoDescuento) { this.codigoDescuento = codigoDescuento; }
 
     public TipoAlcance getTipoAlcance() { return tipoAlcance; }
     public void setTipoAlcance(TipoAlcance tipoAlcance) { this.tipoAlcance = tipoAlcance; }

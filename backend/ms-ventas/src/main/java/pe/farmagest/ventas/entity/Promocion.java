@@ -15,6 +15,9 @@ public class Promocion {
     @Column(nullable = false, length = 150)
     private String nombre;
 
+    @Column(name = "codigo_descuento", nullable = false, unique = true, length = 40)
+    private String codigoDescuento;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "tipo_alcance", nullable = false, length = 30)
     private TipoAlcance tipoAlcance = TipoAlcance.POR_PRODUCTO;
@@ -51,6 +54,9 @@ public class Promocion {
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
+
+    public String getCodigoDescuento() { return codigoDescuento; }
+    public void setCodigoDescuento(String codigoDescuento) { this.codigoDescuento = codigoDescuento; }
 
     public TipoAlcance getTipoAlcance() { return tipoAlcance; }
     public void setTipoAlcance(TipoAlcance tipoAlcance) { this.tipoAlcance = tipoAlcance; }

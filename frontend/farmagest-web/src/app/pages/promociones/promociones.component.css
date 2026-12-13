@@ -246,6 +246,28 @@
   font-size: 0.75rem;
 }
 
+.badge-codigo-promo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background-color: #ECFDF5;
+  color: #065F46;
+  border: 1px dashed #10B981;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  padding: 0.28rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.badge-codigo-promo:hover {
+  background-color: #D1FAE5;
+  transform: translateY(-1px);
+}
+
 .beneficio-tag {
   color: var(--color-verde-oscuro);
   font-size: 0.9rem;

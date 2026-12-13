@@ -95,6 +95,7 @@
         <thead>
           <tr>
             <th>Promoción Comercial</th>
+            <th>Código de Descuento</th>
             <th>Tipo de Oferta</th>
             <th>Beneficio para el Cliente</th>
             <th>Vigencia</th>
@@ -113,6 +114,15 @@
                   <span *ngIf="p.aplicaPorVencimiento" class="tag-vence">⚡ Remate FEFO</span>
                 </div>
               </div>
+            </td>
+            <td>
+              <button
+                type="button"
+                class="badge-codigo-promo"
+                (click)="copiarCodigo(p.codigoDescuento)"
+                title="Clic para copiar código de descuento">
+                🎟️ {{ p.codigoDescuento || 'SIN-CODIGO' }}
+              </button>
             </td>
             <td>
               <span class="badge badge-alcance">
@@ -158,7 +168,7 @@
           </tr>
 
           <tr *ngIf="!promocionesFiltradas().length">
-            <td colspan="7" class="text-center text-muted p-4">
+            <td colspan="8" class="text-center text-muted p-4">
               No se encontraron promociones registradas con el criterio de búsqueda.
             </td>
           </tr>
@@ -191,6 +201,18 @@
               class="form-control" 
               placeholder="Ej. 20% de Descuento en Analgésicos o Promoción 2x1" 
               required />
+          </div>
+
+          <div class="form-group">
+            <label>Código de Descuento:</label>
+            <input 
+              type="text" 
+              [(ngModel)]="nuevaPromo.codigoDescuento" 
+              name="codigoDescuento" 
+              class="form-control" 
+              maxlength="40"
+              style="text-transform: uppercase; font-family: monospace; font-weight: 700;"
+              placeholder="Ej. VERANO15 (si lo dejas vacío se genera automáticamente)" />
           </div>
 
           <div class="form-row">

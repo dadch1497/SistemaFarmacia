@@ -7,6 +7,7 @@ import pe.farmagest.ventas.entity.Promocion;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface PromocionRepository extends JpaRepository<Promocion, Long> {
@@ -15,4 +16,8 @@ public interface PromocionRepository extends JpaRepository<Promocion, Long> {
     List<Promocion> findPromocionesVigentes(LocalDate hoy);
 
     List<Promocion> findByActivoTrue();
+
+    Optional<Promocion> findByCodigoDescuentoIgnoreCaseAndActivoTrue(String codigoDescuento);
+
+    boolean existsByCodigoDescuentoIgnoreCase(String codigoDescuento);
 }

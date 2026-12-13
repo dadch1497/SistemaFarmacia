@@ -167,8 +167,10 @@ public class VentaService {
 
             if (cuponResp.isValido()) {
                 descuentoGlobal = cuponResp.getMontoDescuentoCalculado();
-                cuponRepository.findById(cuponResp.getCuponId()).ifPresent(venta::setCupon);
-                promocionService.registrarUsoCupon(cuponResp.getCuponId());
+                if (cuponResp.getCuponId() != null) {
+                    cuponRepository.findById(cuponResp.getCuponId()).ifPresent(venta::setCupon);
+                    promocionService.registrarUsoCupon(cuponResp.getCuponId());
+                }
             }
         } else if (request.getCuponId() != null) {
             cuponRepository.findById(request.getCuponId()).ifPresent(c -> {

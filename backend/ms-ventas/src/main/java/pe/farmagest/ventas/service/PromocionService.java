@@ -37,8 +37,14 @@ public class PromocionService {
 
     @Transactional
     public PromocionDto crearPromocion(CrearPromocionRequest request) {
+        String codigo = normalizarCodigoDescuento(request.getCodigoDescuento(), request.getNombre());
+        if (promocionRepository.existsByCodigoDescuentoIgnoreCase(codigo)) {
+            throw new IllegalArgumentException("Ya existe una promoción con el código de descuento '" + codigo + "'.");
+        }
+
         Promocion p = new Promocion();
         p.setNombre(request.getNombre().trim());
+        p.setCodigoDescuento(codigo);
         p.setTipoAlcance(request.getTipoAlcance());
         p.setTipoDescuento(request.getTipoDescuento());
         p.setValorDescuento(request.getValorDescuento());
@@ -51,6 +57,19 @@ public class PromocionService {
 
         Promocion guardada = promocionRepository.save(p);
         return mapearADto(guardada);
+    }
+
+    private String normalizarCodigoDescuento(String codigoRaw, String nombre) {
+        if (codigoRaw != null && !codigoRaw.trim().isEmpty()) {
+            return codigoRaw.trim().toUpperCase().replaceAll("[^A-Z0-9_-]", "");
+        }
+        String base = (nombre != null ? nombre : "PROMO")
+                .toUpperCase()
+                .replaceAll("[^A-Z0-9]", "");
+        if (base.length() > 6) base = base.substring(0, 6);
+        if (base.isEmpty()) base = "PROMO";
+        String sufijo = String.valueOf(System.currentTimeMillis() % 10000);
+        return base + sufijo;
     }
 
     @Transactional
@@ -72,7 +91,11 @@ public class PromocionService {
         Optional<Cupon> opt = cuponRepository.findByCodigoAndActivoTrue(codigo);
 
         if (opt.isEmpty()) {
-            return ValidarCuponResponse.invalido("El cupón '" + codigo + "' no existe o no está activo.");
+            Optional<Promocion> promoOpt = promocionRepository.findByCodigoDescuentoIgnoreCaseAndActivoTrue(codigo);
+            if (promoOpt.isPresent()) {
+                return validarPromocionComoCupon(promoOpt.get(), request.getMontoVenta());
+            }
+            return ValidarCuponResponse.invalido("El cupón o código '" + codigo + "' no existe o no está activo.");
         }
 
         Cupon cupon = opt.get();
@@ -117,10 +140,40 @@ public class PromocionService {
         });
     }
 
+    private ValidarCuponResponse validarPromocionComoCupon(Promocion promo, BigDecimal montoBase) {
+        LocalDate hoy = LocalDate.now();
+        if (hoy.isBefore(promo.getFechaInicio()) || hoy.isAfter(promo.getFechaFin())) {
+            return ValidarCuponResponse.invalido("El código '" + promo.getCodigoDescuento() + "' no está vigente (" + promo.getFechaInicio() + " al " + promo.getFechaFin() + ").");
+        }
+
+        BigDecimal montoVenta = montoBase != null ? montoBase : BigDecimal.ZERO;
+        BigDecimal descuentoCalculado = BigDecimal.ZERO;
+
+        if (promo.getTipoDescuento() == pe.farmagest.ventas.entity.TipoDescuento.PORCENTAJE && promo.getValorDescuento() != null) {
+            descuentoCalculado = montoVenta.multiply(promo.getValorDescuento())
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        } else if (promo.getTipoDescuento() == pe.farmagest.ventas.entity.TipoDescuento.MONTO_FIJO && promo.getValorDescuento() != null) {
+            descuentoCalculado = promo.getValorDescuento().min(montoVenta);
+        }
+
+        BigDecimal nuevoTotal = montoVenta.subtract(descuentoCalculado).max(BigDecimal.ZERO);
+
+        ValidarCuponResponse resp = new ValidarCuponResponse();
+        resp.setValido(true);
+        resp.setCuponId(null);
+        resp.setCodigo(promo.getCodigoDescuento());
+        resp.setPorcentajeDescuento(promo.getTipoDescuento() == pe.farmagest.ventas.entity.TipoDescuento.PORCENTAJE ? promo.getValorDescuento() : null);
+        resp.setMontoDescuentoCalculado(descuentoCalculado);
+        resp.setNuevoTotal(nuevoTotal);
+        resp.setMensaje("Promoción '" + promo.getNombre() + "' aplicada con éxito (S/ " + descuentoCalculado + ").");
+        return resp;
+    }
+
     public PromocionDto mapearADto(Promocion p) {
         PromocionDto dto = new PromocionDto();
         dto.setId(p.getId());
         dto.setNombre(p.getNombre());
+        dto.setCodigoDescuento(p.getCodigoDescuento());
         dto.setTipoAlcance(p.getTipoAlcance());
         dto.setTipoDescuento(p.getTipoDescuento());
         dto.setValorDescuento(p.getValorDescuento());
