@@ -10,14 +10,43 @@
  * - Código QR de alta resolución con fallback SVG garantizado
  */
 
+import { BrowserQRCodeSvgWriter } from '@zxing/library';
+
 export const QR_FALLBACK_SVG = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 100 100"><rect width="100" height="100" fill="white"/><rect x="10" y="10" width="25" height="25" fill="black"/><rect x="15" y="15" width="15" height="15" fill="white"/><rect x="18" y="18" width="9" height="9" fill="black"/><rect x="65" y="10" width="25" height="25" fill="black"/><rect x="70" y="15" width="15" height="15" fill="white"/><rect x="73" y="18" width="9" height="9" fill="black"/><rect x="10" y="65" width="25" height="25" fill="black"/><rect x="15" y="70" width="15" height="15" fill="white"/><rect x="18" y="73" width="9" height="9" fill="black"/><rect x="42" y="12" width="16" height="6" fill="black"/><rect x="42" y="24" width="8" height="12" fill="black"/><rect x="56" y="28" width="6" height="8" fill="black"/><rect x="12" y="42" width="16" height="8" fill="black"/><rect x="34" y="42" width="8" height="8" fill="black"/><rect x="48" y="42" width="10" height="16" fill="black"/><rect x="64" y="42" width="12" height="6" fill="black"/><rect x="82" y="42" width="8" height="14" fill="black"/><rect x="24" y="56" width="18" height="6" fill="black"/><rect x="64" y="54" width="8" height="14" fill="black"/><rect x="78" y="62" width="12" height="8" fill="black"/><rect x="42" y="64" width="16" height="8" fill="black"/><rect x="42" y="78" width="8" height="12" fill="black"/><rect x="56" y="78" width="14" height="6" fill="black"/><rect x="76" y="76" width="14" height="14" fill="black"/><rect x="62" y="86" width="8" height="6" fill="black"/></svg>';
 
+const qrSvgCache = new Map<string, string>();
+
 export function generarQrUrlSunat(raw: string | undefined, defaultData: string): string {
-  if (raw && (raw.startsWith('data:image') || raw.includes('api.qrserver.com'))) {
+  if (raw && raw.startsWith('data:image')) {
     return raw;
   }
-  const text = raw || defaultData;
-  return `https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=2&data=${encodeURIComponent(text)}`;
+  const text = (raw || defaultData || '').trim();
+  if (!text) {
+    return QR_FALLBACK_SVG;
+  }
+  const cached = qrSvgCache.get(text);
+  if (cached) {
+    return cached;
+  }
+  try {
+    if (typeof document !== 'undefined') {
+      const writer = new BrowserQRCodeSvgWriter();
+      const svgEl = writer.write(text, 160, 160);
+      svgEl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      svgEl.style.backgroundColor = '#ffffff';
+      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      bg.setAttribute('width', '100%');
+      bg.setAttribute('height', '100%');
+      bg.setAttribute('fill', '#ffffff');
+      svgEl.insertBefore(bg, svgEl.firstChild);
+      const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgEl.outerHTML)}`;
+      qrSvgCache.set(text, dataUrl);
+      return dataUrl;
+    }
+  } catch (err) {
+    console.warn('No se pudo generar QR local con ZXing, usando respaldo externo:', err);
+  }
+  return `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=2&data=${encodeURIComponent(text)}`;
 }
 
 export function imprimirElementoVoucher(elementoId: string, tituloDocumento: string = 'Comprobante_Termico'): void {
@@ -411,13 +440,13 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
           img.src = QR_FALLBACK_SVG;
           resolve();
         };
-        // Timeout de seguridad de 400ms para no bloquear la impresión
+        // Timeout de seguridad de 2500ms para no bloquear la impresión
         setTimeout(() => {
           if (!img.complete || img.naturalWidth === 0) {
             img.src = QR_FALLBACK_SVG;
           }
           resolve();
-        }, 400);
+        }, 2500);
       });
     })
   );
