@@ -47,21 +47,20 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
       <title>${tituloDocumento}</title>
       <style>
         /* =========================================================
-           CONFIGURACIÓN IMPRESORA TÉRMICA 52 MM
-           - Ancho de página configurada: 52 mm
-           - Alto del papel: 297 mm
-           - Ancho del contenido imprimible: 52 mm
-           - Margen en 0 para evitar doble margen con el driver físico
+           CONFIGURACIÓN IMPRESORA TÉRMICA 58 MM
+           - Ancho del papel físico: 58 mm x 297 mm
+           - Ancho útil del cabezal térmico: 46 mm (con margen de seguridad)
+           - Alineado a la izquierda (margin: 0) para evitar cortes a la derecha
            ========================================================= */
         @page {
-          size: 52mm 297mm;
+          size: 58mm 297mm;
           margin: 0;
         }
 
         @media print {
           html, body {
-            width: 52mm !important;
-            max-width: 52mm !important;
+            width: 46mm !important;
+            max-width: 46mm !important;
             margin: 0 !important;
             padding: 0 !important;
             background: #ffffff !important;
@@ -80,24 +79,24 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
         }
 
         body {
-          width: 52mm !important;
-          max-width: 52mm !important;
+          width: 46mm !important;
+          max-width: 46mm !important;
           margin: 0 !important;
           padding: 0 !important;
           font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
-          font-size: 7.2pt !important;
+          font-size: 6.8pt !important;
           line-height: 1.2 !important;
           color: #000000 !important;
           background: #ffffff !important;
         }
 
-        /* Contenedor principal del ticket (52 mm alineado a la izquierda sin hueco) */
+        /* Contenedor principal del ticket (46 mm útil para cabezal de 48 mm) */
         .ticket-recibo,
         #seccion-nota-credito-imprimible,
         #seccion-nota-credito-pos-imprimible,
         #printSection {
-          width: 52mm !important;
-          max-width: 52mm !important;
+          width: 46mm !important;
+          max-width: 46mm !important;
           margin: 0 !important;
           padding: 0.5mm 0 !important;
           box-sizing: border-box !important;
@@ -215,12 +214,12 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
           margin-bottom: 0.4mm !important;
         }
 
-        /* Tabla de productos (Ancho total: 52 mm) */
+        /* Tabla de productos (Ancho total: 46 mm) */
         table,
         .ticket-recibo table,
         table.ticket-table {
-          width: 52mm !important;
-          max-width: 52mm !important;
+          width: 46mm !important;
+          max-width: 46mm !important;
           table-layout: fixed !important;
           border-collapse: collapse !important;
           margin: 1mm 0 !important;
@@ -256,72 +255,75 @@ export function imprimirElementoVoucher(elementoId: string, tituloDocumento: str
           overflow-wrap: break-word !important;
         }
 
-        /* Distribución de columnas para ancho imprimible de 52 mm */
-        /* Tabla con 5 columnas (Cant: 6mm, Descripción: 19mm, Lote: 8.5mm, P.Unit: 8mm, Total: 10.5mm = 52mm) */
+        /* Distribución de columnas para ancho imprimible de 46 mm */
+        /* Tabla con 5 columnas (Cant: 5mm, Descripción: 16.5mm, Lote: 7.5mm, P.Unit: 7.5mm, Total: 9.5mm = 46mm) */
         table th:nth-child(1):nth-last-child(5), table td:nth-child(1):nth-last-child(5) {
-          width: 6mm !important;
+          width: 5mm !important;
           text-align: center !important;
         }
         table th:nth-child(2):nth-last-child(4), table td:nth-child(2):nth-last-child(4) {
-          width: 19mm !important;
+          width: 16.5mm !important;
           text-align: left !important;
           padding-left: 0.8mm !important;
         }
         table th:nth-child(3):nth-last-child(3), table td:nth-child(3):nth-last-child(3) {
-          width: 8.5mm !important;
+          width: 7.5mm !important;
           text-align: left !important;
           font-family: monospace !important;
         }
         table th:nth-child(4):nth-last-child(2), table td:nth-child(4):nth-last-child(2) {
-          width: 8mm !important;
+          width: 7.5mm !important;
           text-align: right !important;
         }
         table th:nth-child(5):nth-last-child(1), table td:nth-child(5):nth-last-child(1) {
-          width: 10.5mm !important;
+          width: 9.5mm !important;
           text-align: right !important;
         }
 
-        /* Tabla con 4 columnas (Cant: 5.5mm, Descripción: 27mm, P.Unit: 8mm, Total: 11.5mm = 52mm) */
+        /* Tabla con 4 columnas (Cant: 5mm, Descripción: 23.5mm, P.Unit: 7.5mm, Total: 10mm = 46mm) */
         table th:nth-child(1):nth-last-child(4), table td:nth-child(1):nth-last-child(4) {
-          width: 5.5mm !important;
+          width: 5mm !important;
           text-align: center !important;
         }
         table th:nth-child(2):nth-last-child(3), table td:nth-child(2):nth-last-child(3) {
-          width: 27mm !important;
+          width: 23.5mm !important;
           text-align: left !important;
+          padding-left: 0.8mm !important;
         }
         table th:nth-child(3):nth-last-child(2), table td:nth-child(3):nth-last-child(2) {
-          width: 8mm !important;
+          width: 7.5mm !important;
           text-align: right !important;
         }
         table th:nth-child(4):nth-last-child(1), table td:nth-child(4):nth-last-child(1) {
-          width: 11.5mm !important;
+          width: 10mm !important;
           text-align: right !important;
         }
 
-        /* Tabla con 3 columnas (Cant: 5.5mm, Descripción: 32mm, Total: 14.5mm = 52mm) */
+        /* Tabla con 3 columnas (Cant: 6mm, Descripción: 26mm, Total: 14mm = 46mm) */
         table th:nth-child(1):nth-last-child(3), table td:nth-child(1):nth-last-child(3) {
-          width: 5.5mm !important;
+          width: 6mm !important;
           text-align: center !important;
+          padding-right: 0.8mm !important;
         }
         table th:nth-child(2):nth-last-child(2), table td:nth-child(2):nth-last-child(2) {
-          width: 32mm !important;
+          width: 26mm !important;
           text-align: left !important;
+          padding-left: 0.5mm !important;
         }
         table th:nth-child(3):nth-last-child(1), table td:nth-child(3):nth-last-child(1) {
-          width: 14.5mm !important;
+          width: 14mm !important;
           text-align: right !important;
         }
 
-        /* Bloque de totales alineado (Ancho 52 mm) */
+        /* Bloque de totales alineado (Ancho 46 mm) */
         div[style*="width: 220px"],
         div[style*="width: 200px"],
         div[style*="margin-left: auto"],
         .ticket-totales {
-          width: 52mm !important;
-          max-width: 52mm !important;
+          width: 46mm !important;
+          max-width: 46mm !important;
           margin: 1mm 0 !important;
-          font-size: 7.2pt !important;
+          font-size: 6.8pt !important;
           line-height: 1.25 !important;
         }
 
